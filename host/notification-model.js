@@ -95,6 +95,7 @@ export function questionNotification(request, locale = systemLocale()) {
     eyebrow: 'DeepSeek Harness',
     title,
     questions,
+    multiHint: chinese ? '可多选' : 'Select any that apply',
     delegateLabel: chinese ? '在 DSH 中处理' : 'Open in DSH',
     submitLabel: chinese ? '提交回答' : 'Submit answer',
     customLabel: chinese ? '或输入自定义回答…' : 'Or type a custom answer…',

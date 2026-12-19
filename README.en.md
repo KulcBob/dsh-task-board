@@ -40,14 +40,14 @@ The discussion area of a completed task notes that, when a discussion confirms n
 
 The Host half listens to DSH's approval and user-question channels: every **tool approval** and **user question** (including permission decisions and plan reviews) that needs confirmation appears as a Windows bottom-right notification card instead of staying only in the app.
 
-- Tool approvals offer **Allow once / Reject / Open in DSH**. Questions show the prompt and its detail; a single single-select question can be answered with one click on an option, or by typing a custom answer and submitting. Multiple questions or multi-select questions are chosen in the card and submitted with **Submit answer**.
+- Tool approvals offer **Allow once / Reject / Open in DSH**. **Permission decisions and plan reviews** use fixed decision buttons that answer on click. Ordinary questions show the prompt, detail and option descriptions; select single or multiple options in the card (selection shows ✓ and a highlight) and press **Submit answer**, or type a custom answer; multiple questions work the same way.
 - **Open in DSH**, closing the notification, or pressing Esc hands the request back to the built-in DSH popup, so its normal UI and shortcuts remain available.
 - The notification does not steal keyboard focus; it only activates when you click a custom text field. Several confirmations arriving together are cascaded inward from the bottom-right corner.
 - If the notification helper is unavailable (non-Windows platforms, or PowerShell fails to start), the request automatically falls back to the built-in popup; cancelling or timing out the question also closes the notification.
-- **High-DPI rendering**: the notification process declares Per-Monitor V2 DPI awareness and scales all controls and spacing to the current display scale. At 150% it renders at native physical pixels (about 738×585), so text no longer goes through Windows bitmap scaling and stays sharp.
+- **High-DPI rendering**: the notification process declares Per-Monitor V2 DPI awareness and scales all controls and spacing to the current display scale. At 150% it renders at native physical pixels (the window height adapts to its content), so text no longer goes through Windows bitmap scaling and stays sharp.
 - This is a custom bottom-right confirmation window. The prompt content is shown in it as you requested. It needs no push registration or third-party components; it uses the built-in Windows PowerShell / WinForms and is Windows-only.
 
-The cards follow DSH's dark-theme tokens and control semantics: `bg-base` / `bg-layer-1` surfaces, a subtle border, `label-primary` / `label-secondary` text levels and the `deepseek-450` accent; primary actions use DSH's light solid button, reject uses an outlined button, ordinary actions use a dark-gray secondary button, and copy such as “Waiting for approval” matches the DSH approval card.
+The cards follow DSH's dark-theme tokens and control semantics: `bg-base` / `bg-layer-1` surfaces, a subtle border, `label-primary` / `label-secondary` text levels and the `deepseek-450` accent; primary actions use DSH's light solid button, reject uses an outlined button, ordinary actions use a dark-gray secondary button, and copy such as “Waiting for approval” matches the DSH approval card. The dialog, buttons and input fields are rounded; the window height adapts to its content, and detail/option descriptions wrap as text instead of showing light nested scrollbars.
 
 ## Time scale
 

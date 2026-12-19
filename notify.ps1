@@ -70,6 +70,8 @@ $script:reject = [System.Drawing.Color]::FromArgb(35, 35, 36)
 $script:rejectBorder = [System.Drawing.Color]::FromArgb(67, 69, 74)
 $script:neutral = [System.Drawing.Color]::FromArgb(44, 44, 46)
 $script:neutralHover = [System.Drawing.Color]::FromArgb(53, 54, 56)
+$script:selected = [System.Drawing.Color]::FromArgb(86, 134, 254)
+$script:selectedHover = [System.Drawing.Color]::FromArgb(65, 118, 230)
 $script:result = $null
 $script:quickText = $null
 $script:quickId = ''
@@ -140,23 +142,12 @@ function Add-Row {
   $script:content.SetFlowBreak($Control, $true)
 }
 
-function New-WrapBox {
-  param([string]$Text, [int]$Height = 78, [bool]$ReadOnly = $true)
-  $box = New-Object System.Windows.Forms.TextBox
-  $box.Multiline = $true
-  $box.WordWrap = $true
-  $box.ReadOnly = $ReadOnly
-  $box.BorderStyle = [System.Windows.Forms.BorderStyle]::None
-  $box.BackColor = $script:box
-  $box.ForeColor = $script:fg
-  $box.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5)
-  $box.Text = $Text
-  $box.Width = 448
-  $box.Height = $Height
-  $box.ScrollBars = if ($Height -gt 100) { [System.Windows.Forms.ScrollBars]::Vertical } else { [System.Windows.Forms.ScrollBars]::None }
-  $box.Margin = New-Object System.Windows.Forms.Padding(0, 0, 0, 8)
-  if ($ReadOnly) { $box.TabStop = $false }
-  return $box
+function New-WrapText {
+  param([string]$Text, [single]$Size = 10, [bool]$Bold = $false, $Color = $null)
+  if ($null -eq $Color) { $Color = $script:fg }
+  $label = New-TextLabel -Text $Text -Size $Size -Bold $Bold -Color $Color
+  $label.Margin = New-Object System.Windows.Forms.Padding(0, 0, 0, 9)
+  return $label
 }
 
 function New-NoticeButton {
@@ -176,9 +167,27 @@ function New-NoticeButton {
     'reject' {
       $button.BackColor = $script:reject
       $button.ForeColor = $script:fg
-      $button.FlatAppearance.BorderSize = 1
-      $button.FlatAppearance.BorderColor = $script:rejectBorder
+      $button.FlatAppearance.BorderSize = 0
       $button.FlatAppearance.MouseOverBackColor = $script:neutral
+      $button.Add_Paint({
+        param($sender, $eventArgs)
+        $graphics = $eventArgs.Graphics
+        $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+        $radius = [Math]::Min([int](9 * $script:dpiScale), [Math]::Floor([Math]::Min($sender.Width, $sender.Height) / 2) - 1)
+        if ($radius -le 0) { return }
+        $inset = 1
+        $diameter = $radius * 2
+        $path = New-Object System.Drawing.Drawing2D.GraphicsPath
+        $path.AddArc($inset, $inset, $diameter, $diameter, 180, 90)
+        $path.AddArc($sender.Width - $inset - $diameter, $inset, $diameter, $diameter, 270, 90)
+        $path.AddArc($sender.Width - $inset - $diameter, $sender.Height - $inset - $diameter, $diameter, $diameter, 0, 90)
+        $path.AddArc($inset, $sender.Height - $inset - $diameter, $diameter, $diameter, 90, 90)
+        $path.CloseFigure()
+        $pen = New-Object System.Drawing.Pen($script:rejectBorder, 1.25)
+        $graphics.DrawPath($pen, $path)
+        $pen.Dispose()
+        $path.Dispose()
+      })
     }
     default {
       $button.BackColor = $script:neutral
@@ -191,6 +200,50 @@ function New-NoticeButton {
   $button.Margin = New-Object System.Windows.Forms.Padding(6, 4, 0, 4)
   $button.Cursor = [System.Windows.Forms.Cursors]::Hand
   return $button
+}
+
+function Set-ChoiceStyle {
+  param($Option)
+  if ($Option.selected) {
+    $Option.button.Text = ([string][char]0x2713) + ' ' + [string]$Option.label
+    $Option.button.BackColor = $script:selected
+    $Option.button.ForeColor = [System.Drawing.Color]::White
+    $Option.button.FlatAppearance.MouseOverBackColor = $script:selectedHover
+  } else {
+    $Option.button.Text = [string]$Option.label
+    $Option.button.BackColor = $script:neutral
+    $Option.button.ForeColor = $script:fg
+    $Option.button.FlatAppearance.MouseOverBackColor = $script:neutralHover
+  }
+  $Option.button.Invalidate()
+}
+
+function Set-RoundedRegion {
+  param($Control, [int]$Radius)
+  if ($null -eq $Control -or $Control.Width -le 0 -or $Control.Height -le 0) { return }
+  $r = [Math]::Min($Radius, [Math]::Floor([Math]::Min($Control.Width, $Control.Height) / 2))
+  if ($r -le 0) { return }
+  $diameter = $r * 2
+  $path = New-Object System.Drawing.Drawing2D.GraphicsPath
+  $path.AddArc(0, 0, $diameter, $diameter, 180, 90)
+  $path.AddArc($Control.Width - $diameter, 0, $diameter, $diameter, 270, 90)
+  $path.AddArc($Control.Width - $diameter, $Control.Height - $diameter, $diameter, $diameter, 0, 90)
+  $path.AddArc(0, $Control.Height - $diameter, $diameter, $diameter, 90, 90)
+  $path.CloseFigure()
+  $Control.Region = New-Object System.Drawing.Region($path)
+  $path.Dispose()
+}
+
+function Set-RoundedControlTree {
+  param($Container)
+  foreach ($control in $Container.Controls) {
+    if ($control -is [System.Windows.Forms.Button]) {
+      Set-RoundedRegion -Control $control -Radius ([int](9 * $script:dpiScale))
+    } elseif ($control -is [System.Windows.Forms.TextBox]) {
+      Set-RoundedRegion -Control $control -Radius ([int](8 * $script:dpiScale))
+    }
+    if ($control.HasChildren) { Set-RoundedControlTree -Container $control }
+  }
 }
 
 function Set-DelegateResult {
@@ -226,7 +279,7 @@ function Add-ApprovalModel {
   $reasonLabel = New-TextLabel -Text (Get-Value $request 'reasonLabel' 'Reason') -Size 8.5 -Color $script:muted
   $reasonLabel.Margin = New-Object System.Windows.Forms.Padding(0, 0, 0, 3)
   Add-Row $reasonLabel
-  $reasonBox = New-WrapBox -Text (Get-Value $request 'reason' '') -Height 108
+  $reasonBox = New-WrapText -Text (Get-Value $request 'reason' '') -Size 10
   Add-Row $reasonBox
 
   $allow = New-NoticeButton -Text (Get-Value $request 'allowLabel' 'Allow once') -Tone 'approve'
@@ -260,8 +313,7 @@ function Add-QuestionHeading($Question) {
   Add-Row $questionLabel
   $detail = [string](Get-Value $Question 'detail' '')
   if ($detail -ne '') {
-    $height = if ($detail.Length -gt 600) { 196 } elseif ($detail.Length -gt 120) { 96 } else { 54 }
-    $detailBox = New-WrapBox -Text $detail -Height $height
+    $detailBox = New-WrapText -Text $detail -Size 9.8
     Add-Row $detailBox
   }
 }
@@ -271,7 +323,7 @@ function Complete-Form {
   foreach ($state in $script:states) {
     $picked = @()
     foreach ($option in $state.options) {
-      if ($option.control.Checked) { $picked += [string]$option.label }
+      if ($option.selected) { $picked += [string]$option.label }
     }
     $custom = ''
     if ($null -ne $state.custom) { $custom = [string]$state.custom.Text.Trim() }
@@ -313,6 +365,18 @@ function Add-QuickQuestion($Question) {
     [void]$optionRow.Controls.Add($button)
   }
   Add-Row $optionRow
+  $descriptionLines = @()
+  foreach ($option in $options) {
+    $description = [string](Get-Value $option 'description' '')
+    if ($description -ne '') {
+      $descriptionLines += "$(Get-Value $option 'label' '') - $description"
+    }
+  }
+  if ($descriptionLines.Count -gt 0) {
+    $descriptionLabel = New-WrapText -Text ($descriptionLines -join "`n") -Size 8.6 -Color $script:muted
+    $descriptionLabel.Margin = New-Object System.Windows.Forms.Padding(0, 0, 0, 8)
+    Add-Row $descriptionLabel
+  }
 
   $allowCustom = [bool](Get-Value $Question 'allowCustom' $false)
   if ($allowCustom) {
@@ -371,10 +435,18 @@ function Add-FormQuestions {
     $panel.SetFlowBreak($questionLabel, $true)
     $detail = [string](Get-Value $question 'detail' '')
     if ($detail -ne '') {
-      $height = if ($detail.Length -gt 600) { 160 } elseif ($detail.Length -gt 120) { 90 } else { 54 }
-      $detailBox = New-WrapBox -Text $detail -Height $height
+      $detailBox = New-WrapText -Text $detail -Size 9.8
       $panel.Controls.Add($detailBox)
       $panel.SetFlowBreak($detailBox, $true)
+    }
+    if ([bool](Get-Value $question 'multiSelect' $false)) {
+      $multiHintText = [string](Get-Value $request 'multiHint' '')
+      if ($multiHintText -ne '') {
+        $multiHintLabel = New-TextLabel -Text $multiHintText -Size 8.5 -Color $script:muted
+        $multiHintLabel.Margin = New-Object System.Windows.Forms.Padding(0, 0, 0, 4)
+        $panel.Controls.Add($multiHintLabel)
+        $panel.SetFlowBreak($multiHintLabel, $true)
+      }
     }
 
     $state = @{
@@ -387,17 +459,31 @@ function Add-FormQuestions {
 
     $options = @(Get-Value $question 'options' @())
     foreach ($option in $options) {
-      $control = if ($state.multi) { New-Object System.Windows.Forms.CheckBox } else { New-Object System.Windows.Forms.RadioButton }
-      $control.Text = [string](Get-Value $option 'label' '')
-      $control.AutoSize = $true
-      $control.MaximumSize = New-Object System.Drawing.Size(426, 0)
-      $control.BackColor = $script:bg
-      $control.ForeColor = $script:fg
-      $control.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5)
+      $control = New-NoticeButton -Text ([string](Get-Value $option 'label' '')) -Tone 'neutral'
+      $control.AutoSize = $false
+      $control.Width = 448
+      $control.Height = 42
+      $control.TextAlign = [System.Drawing.ContentAlignment]::MiddleLeft
+      $control.Padding = New-Object System.Windows.Forms.Padding(14, 6, 14, 6)
       $control.Margin = New-Object System.Windows.Forms.Padding(0, 3, 0, 1)
+      $entry = @{ label = [string](Get-Value $option 'label' ''); button = $control; selected = $false; state = $state }
+      $control.Tag = $entry
+      $control.Add_Click({
+        param($sender, $eventArgs)
+        $clicked = $sender.Tag
+        $questionState = $clicked.state
+        if ($questionState.multi -eq $true) {
+          $clicked.selected = -not $clicked.selected
+        } else {
+          foreach ($other in $questionState.options) { $other.selected = $false }
+          $clicked.selected = $true
+          if ($null -ne $questionState.custom) { $questionState.custom.Text = '' }
+        }
+        foreach ($other in $questionState.options) { Set-ChoiceStyle $other }
+      })
+      $state.options += $entry
       $panel.Controls.Add($control)
       $panel.SetFlowBreak($control, $true)
-      $state.options += @{ label = [string](Get-Value $option 'label' ''); control = $control }
       $description = [string](Get-Value $option 'description' '')
       if ($description -ne '') {
         $descriptionLabel = New-TextLabel -Text $description -Size 8.5 -Color $script:muted -MaxWidth 408
@@ -436,7 +522,6 @@ Add-Header
 
 if ($kind -eq 'approval') {
   Add-ApprovalModel
-  $script:form.Height = 390
 } else {
   $questions = @(Get-Value $request 'questions' @())
   $single = $questions.Count -eq 1
@@ -444,34 +529,41 @@ if ($kind -eq 'approval') {
   if ($single) { $firstOptions = @(Get-Value $questions[0] 'options' @()) }
   $firstMulti = $false
   if ($single) { $firstMulti = [bool](Get-Value $questions[0] 'multiSelect' $false) }
-  $quick = $single -and ($firstOptions.Count -gt 0) -and (-not $firstMulti)
+  $firstIntent = ''
+  if ($single) { $firstIntent = [string](Get-Value $questions[0] 'intentKind' '') }
+  # Approval and plan-review intents use DSH's fixed decision cards and answer
+  # on click. Generic single-select questions select first and submit, like DSH.
+  $quick = $single -and ($firstOptions.Count -gt 0) -and (-not $firstMulti) -and ($firstIntent -eq 'approval' -or $firstIntent -eq 'plan-review')
 
   if ($quick) {
     Add-QuestionHeading $questions[0]
     Add-QuickQuestion $questions[0]
     Add-DelegateButton
-    $detail = [string](Get-Value $questions[0] 'detail' '')
-    if ($detail.Length -gt 600) { $script:form.Height = 650 }
-    elseif ($detail.Length -gt 0) { $script:form.Height = 535 }
-    else { $script:form.Height = 400 }
   } else {
     Add-FormQuestions
-    $totalOptions = 0
-    foreach ($question in $questions) { $totalOptions += @(Get-Value $question 'options' @()).Count }
-    $height = 290 + ($questions.Count * 126) + ($totalOptions * 17)
-    if ($height -lt 400) { $height = 400 }
-    if ($height -gt 680) { $height = 680 }
-    $script:form.Height = $height
-    Add-DelegateButton
     $submit = New-NoticeButton -Text (Get-Value $request 'submitLabel' 'Submit answer') -Tone 'approve'
     $submit.Add_Click({ param($sender, $eventArgs) Complete-Form })
     [void]$script:footer.Controls.Add($submit)
+    Add-DelegateButton
   }
 }
 
 if ([Math]::Abs($script:dpiScale - 1) -gt 0.01) {
   $script:form.Scale((New-Object System.Drawing.SizeF($script:dpiScale, $script:dpiScale)))
 }
+
+$script:content.PerformLayout()
+$script:footer.PerformLayout()
+$contentHeight = [int][Math]::Ceiling($script:content.GetPreferredSize((New-Object System.Drawing.Size(0, 0))).Height)
+$footerHeight = [int][Math]::Ceiling($script:footer.GetPreferredSize((New-Object System.Drawing.Size($script:form.Width, 0))).Height)
+$desiredHeight = $contentHeight + $footerHeight + $script:root.Padding.Vertical + $script:form.Padding.Vertical
+$desiredHeight = [int][Math]::Ceiling($desiredHeight)
+$desiredHeight += [int][Math]::Ceiling(24 * $script:dpiScale)
+$minHeight = [int](250 * $script:dpiScale)
+$maxHeight = [int](680 * $script:dpiScale)
+if ($desiredHeight -lt $minHeight) { $desiredHeight = $minHeight }
+if ($desiredHeight -gt $maxHeight) { $desiredHeight = $maxHeight }
+$script:form.Height = $desiredHeight
 
 $script:form.Add_FormClosing({
   param($sender, $eventArgs)
@@ -500,6 +592,7 @@ $script:form.Add_Shown({
   $path.AddArc(0, $sender.Height - $diameter, $diameter, $diameter, 90, 90)
   $path.CloseFigure()
   $sender.Region = New-Object System.Drawing.Region($path)
+  Set-RoundedControlTree -Container $sender
   try { [System.Media.SystemSounds]::Asterisk.Play() } catch { }
   [Console]::Out.WriteLine('{"ready":true}')
   [Console]::Out.Flush()
