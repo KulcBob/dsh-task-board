@@ -150,6 +150,24 @@ function New-WrapText {
   return $label
 }
 
+function New-AnswerBox {
+  param([int]$Width = 448, [int]$Height = 88)
+  $textBox = New-Object System.Windows.Forms.TextBox
+  $textBox.Multiline = $true
+  $textBox.WordWrap = $true
+  $textBox.AcceptsReturn = $true
+  $textBox.ScrollBars = [System.Windows.Forms.ScrollBars]::None
+  $textBox.Width = $Width
+  $textBox.Height = $Height
+  $textBox.BackColor = $script:box
+  $textBox.ForeColor = $script:fg
+  $textBox.BorderStyle = [System.Windows.Forms.BorderStyle]::None
+  $textBox.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.8)
+  $textBox.Margin = New-Object System.Windows.Forms.Padding(0, 0, 0, 6)
+  $textBox.Add_MouseDown({ $script:form.Activate() })
+  return $textBox
+}
+
 function New-NoticeButton {
   param([string]$Text, [string]$Tone = 'neutral')
   $button = New-Object System.Windows.Forms.Button
@@ -383,23 +401,10 @@ function Add-QuickQuestion($Question) {
     $customLabel = New-TextLabel -Text (Get-Value $request 'customLabel' 'Or type a custom answer...') -Size 8.5 -Color $script:muted
     $customLabel.Margin = New-Object System.Windows.Forms.Padding(0, 7, 0, 4)
     Add-Row $customLabel
-    $row = New-Object System.Windows.Forms.FlowLayoutPanel
-    $row.FlowDirection = [System.Windows.Forms.FlowDirection]::LeftToRight
-    $row.WrapContents = $false
-    $row.AutoSize = $true
-    $row.Width = 448
-    $row.BackColor = $script:bg
-    $textBox = New-Object System.Windows.Forms.TextBox
-    $textBox.Width = 294
-    $textBox.Height = 32
-    $textBox.BackColor = $script:box
-    $textBox.ForeColor = $script:fg
-    $textBox.BorderStyle = [System.Windows.Forms.BorderStyle]::None
-    $textBox.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5)
-    $textBox.Margin = New-Object System.Windows.Forms.Padding(0, 3, 6, 0)
-    $textBox.Add_MouseDown({ $script:form.Activate() })
+    $textBox = New-AnswerBox -Width 448 -Height 88
+    $textBox.Margin = New-Object System.Windows.Forms.Padding(0, 0, 0, 5)
     $script:quickText = $textBox
-    [void]$row.Controls.Add($textBox)
+    Add-Row $textBox
     $customSubmit = New-NoticeButton -Text (Get-Value $request 'customSubmitLabel' 'Submit custom answer') -Tone 'approve'
     $customSubmit.Add_Click({
       param($sender, $eventArgs)
@@ -408,8 +413,13 @@ function Add-QuickQuestion($Question) {
       $script:result = @{ action = 'answer'; answers = @(@{ id = $script:quickId; selected = @(); custom = $text }) }
       $script:form.Close()
     })
-    [void]$row.Controls.Add($customSubmit)
-    Add-Row $row
+    $buttonRow = New-Object System.Windows.Forms.Panel
+    $buttonRow.Width = 448
+    $buttonRow.Height = $customSubmit.Height + 8
+    $buttonRow.BackColor = $script:bg
+    $customSubmit.Location = New-Object System.Drawing.Point(($buttonRow.Width - $customSubmit.Width), 4)
+    $buttonRow.Controls.Add($customSubmit)
+    Add-Row $buttonRow
   }
 }
 
@@ -498,15 +508,7 @@ function Add-FormQuestions {
       $customLabel.Margin = New-Object System.Windows.Forms.Padding(0, 7, 0, 3)
       $panel.Controls.Add($customLabel)
       $panel.SetFlowBreak($customLabel, $true)
-      $textBox = New-Object System.Windows.Forms.TextBox
-      $textBox.Width = 446
-      $textBox.Height = 31
-      $textBox.BackColor = $script:box
-      $textBox.ForeColor = $script:fg
-      $textBox.BorderStyle = [System.Windows.Forms.BorderStyle]::None
-      $textBox.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5)
-      $textBox.Margin = New-Object System.Windows.Forms.Padding(0, 0, 0, 6)
-      $textBox.Add_MouseDown({ $script:form.Activate() })
+      $textBox = New-AnswerBox -Width 446 -Height 88
       $panel.Controls.Add($textBox)
       $panel.SetFlowBreak($textBox, $true)
       $state.custom = $textBox
