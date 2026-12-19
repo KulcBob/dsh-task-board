@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Task board & roadmap",
+    "description": "Adds two full-width views over the built-in Timeline projection: a status board with new-task requests, discussion, pause/resume and priority controls, and a roadmap with task start/completion intervals, minute → hour → month presets, continuous zoom, drag-to-pan, and workspace → session → project scoping. On Windows, tool approvals and user questions appear as interactive bottom-right notifications where you can allow, reject, or answer directly. The built-in Timeline plugin stays untouched."
+  }
+}

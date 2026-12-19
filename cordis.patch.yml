@@ -1,0 +1,4 @@
+- insert:
+    - id: task-atlas
+      name: '@local/dsh-task-board'
+      config: {}
