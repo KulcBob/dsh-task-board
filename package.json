@@ -28,7 +28,7 @@
     "icon.svg",
     "LICENSE",
     "README.md",
-    "README.zh.md",
+    "README.en.md",
     "src"
   ],
   "engines": {

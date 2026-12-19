@@ -1,67 +1,73 @@
-# Task board & roadmap
+# 任务看板与路线图
 
-An independent DSH plugin that adds two full-width main pages over the built-in Timeline task tree. The built-in `@deepseek-ai/dsh-timeline` plugin is left untouched and is neither replaced nor disabled.
+[English](README.en.md) | 简体中文
 
-- **Task board** lays every non-retired task in one session out in status columns. A plan or task branch becomes an expandable, counted group card with task progress.
-- **Task roadmap** puts task groups / teams on the vertical axis and time on the horizontal axis. It offers minute (1-minute minimum ticks), hour, 1-quarter, 2-quarter and year levels, plus continuous zoom and drag-to-pan.
+一个独立的 DSH 插件，为内置时间线的任务树增加两个全宽主页面。内置 `@deepseek-ai/dsh-timeline` 插件保持原样，不被替换或禁用。
 
-## Entry points and switching
+- **任务看板**：同一会话的未移除任务按状态分栏；计划或任务分支作为可折叠分类卡，并显示每列、每组的数量与进度。
+- **任务路线图**：任务组 / 团队沿纵向排列，时间沿横向展开。提供分钟（最小 1 分钟刻度）、小时、1 季度、2 季度、全年层级，并支持连续缩放与拖动平移。
 
-After enabling the plugin, the bottom of the left sidebar shows **Task board** and **Task roadmap**. They can also be pinned in the left panel list.
+## 安装
 
-- **Data source** switches the session being viewed.
-- The header offers a **Workspace** picker: by default it shows only sessions in the current workspace, and can switch to another workspace or **All workspaces**. The session picker groups sessions by workspace. When the session has more than one task tree, a **Project** picker appears and scopes either view to one project or all projects. This gives a Workspace → Session → Project hierarchy; other workspaces remain hidden unless explicitly selected.
-- Header buttons switch between the two views or return to the session. Search and status filters apply to the selected project.
+在 DSH Desktop 的 **Plugins（插件）** 页面添加这个 GitHub 仓库 `github:KulcBob/dsh-task-board`，或把本仓库下载/解压后选择其目录安装。面向 DSH `0.3.0-rc.4`；右下角确认通知仅 Windows 生效，其他平台自动回退到 DSH 内置弹窗。
 
-## Task actions
+## 入口与切换
 
-Every task card on the board has quick controls:
+启用后，左侧栏底部会出现 **任务看板** 和 **任务路线图** 两个入口；也可以在左侧面板列表中固定它们。
 
-- **New task** — the **New task** button in the board toolbar opens a form with a project, an optional parent, title (1–120 characters) and description (up to 320 characters). On submit, the request is recorded as a tree discussion in the built-in Timeline and sent to the current session's agent; the agent creates the task with the built-in `timeline_tasks` tool. It appears as Pending, after which priority, discussion and pause/resume work from the card as usual.
-- **Discuss** opens the task detail sheet and focuses the discussion composer. The discussion section lists the task's existing Timeline discussions in time order, including user notes, control requests and agent replies; a sent message is appended to the list immediately. Sending saves a discussion through the built-in Timeline records and then notifies the agent.
-- **Pause / resume** follows the built-in rule: an active task offers **Pause task**, while other unfinished tasks offer **Resume task**. The request goes to the agent, which updates the plan at a safe checkpoint.
-- **Priority** can be set to none, P0, P1, P2 or P3; the accepted value appears immediately on the card and in detail.
-- Priority display and sorting follow the built-in **parent inheritance** rule: a child without an explicit value inherits its nearest parent value, an explicit child value overrides it, and clearing the override falls back to the inherited value.
-- After a pause/resume request, the button shows **Waiting for confirmation** and prevents duplicate sends during the built-in wait window. Re-triggering an already pending target is not reported as a notification failure; the action becomes available again after the wait expires.
+- 头部 **数据来源** 切换会话。
+- 头部提供 **工作区** 选择器：默认只显示当前工作区内的会话，可切换为其他工作区或「全部工作区」；会话选择器按工作区分组列出会话。当会话包含多个任务树时，头部会出现 **项目** 选择器，可在「全部项目」或单个任务树之间切换；看板和路线图都使用该选择。由此按「工作区 → 会话 → 项目」逐级收纳和定位，未选择全部工作区时不会显示其他工作区的内容。
+- 头部按钮可在两个视图之间切换，或返回会话；搜索框和状态筛选按当前项目生效。
 
-The detail sheet on both views offers the same controls. Actions use the built-in `/timeline` edit channel and its discussion/control flow; they do not rewrite the task tree directly. New tasks go through a tree discussion record and an agent request; creation remains authoritative in the built-in Timeline projection. Inline feedback reports the result, including when a request or discussion was saved but the agent could not be notified. Completed tasks do not show the pause/resume control.
+## 任务操作
 
-### Follow-up discussion on a completed task
+看板中的每个任务卡都有一组快捷操作：
 
-The discussion area of a completed task notes that, when a discussion confirms new or changed work, the agent should first reopen the task with the built-in `timeline_tasks` (for example `status: active` with lowered `done` progress), then make the change and update progress/status again after verification. The prompt sent to the agent with the discussion includes the same requirement, so follow-up work is not left at 100% in the Done column. The actual task state remains authoritative in the built-in Timeline projection.
+- **新增任务**：看板工具栏的 **新增任务** 按钮会打开表单，可选择项目、可选父任务，并填写标题（1–120 字）与描述（最多 320 字）。提交后，请求先作为任务树讨论记录写入内置时间线，再发给当前会话的代理；代理用内置 `timeline_tasks` 工具创建任务。任务会以待处理状态出现，随后可在任务卡上设置优先级、讨论或暂停/继续。
+- **讨论**：打开任务详情抽屉并定位到讨论输入框；「给任务添加讨论」区域会按时间列出该任务已有的时间线讨论，包括用户留言、状态请求与代理的回复。新留言发送后会立即追加到列表中。讨论先写入原时间线的任务讨论记录，再提醒代理回应。
+- **暂停 / 继续**：沿用原时间线规则：进行中显示「暂停任务」，未完成的其他状态显示「继续任务」。请求会发给代理，由代理在安全节点更新任务状态。
+- **优先级**：下拉框可设为无优先级、P0、P1、P2、P3，保存后立即反映在任务卡与详情中。
+- 优先级显示和排序遵循原时间线的**父级继承**规则：子任务没有显式优先级时继承最近的父级，设置显式值后覆盖，清除显式值后又回到继承值。
+- 暂停/继续请求发出后，在原时间线的等待窗口内按钮显示 **等待确认** 并禁止重复发送；再次触发同一目标的待确认请求不会报成「通知失败」。超时后重新提供操作。
 
-## Windows notifications and confirmations
+路线图及看板的详情抽屉提供同样的操作。操作使用内置时间线已有的 `/timeline` 编辑通道与讨论/控制流程，不直接改写任务树。新增任务通过任务树讨论记录与代理请求完成；创建结果以内置时间线投影为准。结果会以行内提示反馈；如果请求或讨论已记录但没能通知代理，会明确提示到会话中继续。已完成的单个任务不提供暂停/继续按钮。
 
-The Host half listens to DSH's approval and user-question channels: every **tool approval** and **user question** (including permission decisions and plan reviews) that needs confirmation appears as a Windows bottom-right notification card instead of staying only in the app.
+### 已完成任务的后续讨论
 
-- Tool approvals offer **Allow once / Reject / Open in DSH**. Questions show the prompt and its detail; a single single-select question can be answered with one click on an option, or by typing a custom answer and submitting. Multiple questions or multi-select questions are chosen in the card and submitted with **Submit answer**.
-- **Open in DSH**, closing the notification, or pressing Esc hands the request back to the built-in DSH popup, so its normal UI and shortcuts remain available.
-- The notification does not steal keyboard focus; it only activates when you click a custom text field. Several confirmations arriving together are cascaded inward from the bottom-right corner.
-- If the notification helper is unavailable (non-Windows platforms, or PowerShell fails to start), the request automatically falls back to the built-in popup; cancelling or timing out the question also closes the notification.
-- **High-DPI rendering**: the notification process declares Per-Monitor V2 DPI awareness and scales all controls and spacing to the current display scale. At 150% it renders at native physical pixels (about 738×585), so text no longer goes through Windows bitmap scaling and stays sharp.
-- This is a custom bottom-right confirmation window. The prompt content is shown in it as you requested. It needs no push registration or third-party components; it uses the built-in Windows PowerShell / WinForms and is Windows-only.
+已完成任务的讨论区域会提示：若讨论确认需要新增或修改工作，代理应先用内置 `timeline_tasks` 将任务重新打开（例如 `status: active` 并下调 `done` 进度），再开始改动；改动完成并验证后再更新进度和状态。发送讨论时附带给代理的提示中也包含这一要求，因此后续增改期间任务不会继续以 100% 进度停在已完成列。具体任务状态仍以内置时间线投影为准。
 
-The cards follow DSH's dark-theme tokens and control semantics: `bg-base` / `bg-layer-1` surfaces, a subtle border, `label-primary` / `label-secondary` text levels and the `deepseek-450` accent; primary actions use DSH's light solid button, reject uses an outlined button, ordinary actions use a dark-gray secondary button, and copy such as “Waiting for approval” matches the DSH approval card.
+## Windows 通知与确认
 
-## Time scale
+插件 Host 部分监听 DSH 的审批与提问通道：所有需要用户确认的 **工具审批** 和 **用户提问**（包括权限决定与计划审阅）会显示为 Windows 桌面右下角的通知卡片，而不是把确认留在应用内。
 
-- **Minutes** shows a 15-minute window with one minute per column, aligned to the latest task activity. Hour bands sit above the minute row; the window shows `:00`…`:14` (or whichever 15-minute span applies). The arrows step by 15 minutes and **Latest activity** returns to the newest task time. The footer shows the 1-minute tick and current span.
-- **1 quarter / 2 quarters / Year** keep the month columns and quarter groups; 2 quarters is the default overview. Quarter arrows step by a quarter; the year range steps by year.
-- **Hours** shows a 12-hour window with one-hour columns, day bands above the hour row (`08:00`…`19:00`), previous/next 12-hour paging and **Latest activity** to return to the newest task time.
-- **Continuous zoom** — the **Zoom** slider plus `−` (zoom out) and `+` (zoom in) change the window continuously from 15 minutes to 366 days around the current view center. Tick columns adapt through minutes, hours and days instead of snapping back to fixed presets (the minute preset keeps its 1-minute minimum tick). You can also point anywhere over the timeline and scroll the mouse wheel to zoom around the time under the pointer (wheel up zooms in, down zooms out), without clicking a control or holding Ctrl. Clicking a preset returns to its calendar-aligned view.
-- **Drag to pan** — press and drag horizontally on the timeline area to shift the window continuously at the current zoom; the footer shows “Drag horizontally to pan · Scroll over the timeline to zoom”. While dragging, columns stay frozen and only the time-side header/data cells move by a CSS transform; the new window is committed once on release. This avoids header reflow/jitter during pointer moves. Pointer capture supports mouse and touch; arrows and **Back to now** remain available after a drag.
-- Activity markers come only from real task timestamps (creation, updates and history). No activity is invented for months or minutes without timestamps. The dashed line marks the current time when it falls inside the displayed window.
-- **Task start and completion times** are derived from creation timestamps, status history and update times. The earliest entry into `active` / `blocked` / `paused` / `done` (or progress above zero) is the start; when the current status is `done`, the last transition to `done` is the completion time. A pending task that never started has no start time, and an unfinished task has no completion time. Each started roadmap row shows `Started … → Completed / in progress`, its cells carry a start-to-completion range bar at the bottom (dashed at the open end while unfinished), and the detail sheet shows start and completion fields.
+- 工具审批直接提供 **允许一次 / 拒绝 / 在 DSH 中处理**；提问在卡片内显示问题与详情，可直接选择选项。单个单选题的选项可一键回答，也可在“自定义回答”输入框中输入后提交；多题或多选题在卡片内选择并点 **提交回答**。
+- `在 DSH 中处理`、直接关闭通知或按 Esc 会把请求交回内置 DSH 弹窗，原弹窗和快捷键仍可用。
+- 通知不会主动抢占键盘焦点；只有当你点击自定义输入框时才会激活焦点。多个同时到达的确认会向右下角内侧错开排列。
+- 如果通知助手不可用（例如非 Windows 平台或 PowerShell 启动失败），请求自动回退到 DSH 内置弹窗；问题被取消或超时后通知也会关闭。
+- **高清 DPI**：通知进程声明 Per-Monitor V2 DPI 感知，并按当前显示缩放比例缩放全部控件与间距；在 150% 缩放下以原生物理像素渲染（约 738×585），文字不再经过 Windows 位图放大，因此保持清晰。
+- 这是自定义的右下角确认窗口，内容按你的确认显示在通知中；它不依赖额外的 Windows 推送注册，也不需要安装第三方组件，仅使用系统自带的 Windows PowerShell / WinForms。该能力仅在 Windows 上生效。
 
-## Data and limits
+通知卡片沿用 DSH 深色主题的设计令牌与控件语义：`bg-base` / `bg-layer-1` 表面、细边框、`label-primary` / `label-secondary` 文本层级、`deepseek-450` 强调色；主操作用 DSH 的浅色实心按钮，拒绝用描边按钮，普通操作使用深灰次按钮，标题与“等待审批”等文案也与 DSH 审批卡片一致。
 
-- Reads the built-in `@deepseek-ai/dsh-timeline` `timeline` session projection. It does not import, wrap, disable or modify that plugin, so built-in Timeline updates keep feeding the same views.
-- Display is read-only; only explicit user-triggered discussion, pause/resume, priority and new-task requests call the Timeline RPC or session prompts.
-- The built-in Timeline and the agent own the resulting state. This plugin does not add session event types, create tasks directly, or change weights or progress; a new-task request records a tree discussion and asks the agent to call Timeline tools.
-- Tasks with status `retired` are ignored. A session without a task tree, or a selected project with no tasks, shows an empty state.
-- Chinese and English are supported, and all surfaces follow the host’s dark/light theme tokens.
-- The project picker appears only when a session contains more than one task tree.
+## 时间刻度
 
-## Compatibility
+- **分钟**：15 分钟窗口，每列 1 分钟；窗口默认对准最新任务活动。`2026-12-18 13 时` 等小时带标在顶部，`:00`…`:14` 标在分钟行。左右箭头按 15 分钟翻页；**最新活动** 按钮回到最新任务时间。底部显示「1 分钟刻度」及当前窗口。
+- **1 季度 / 2 季度 / 全年**：保留月份列与季度分组，默认是 2 季度（参考 Progress Tracker 的月份总览）。箭头按季度翻页；全年按年移动。
+- **小时**：12 小时窗口、1 小时一列；顶部按日期分组，底部显示 `08:00`…`19:00` 等小时刻度。箭头按前/后 12 小时翻页，「最新活动」回到最新任务时间。
+- **连续缩放**：工具栏的「连续缩放」滑块、`−`（缩小）与 `＋`（放大）可在 15 分钟至 366 天之间连续改变时间窗，保持当前视窗中心；时间列会自适应选择分钟、小时、天等等间隔，跨过层级时不会跳回固定预设（分钟预设的 1 分钟最小刻度保持有效）。鼠标指向路线图时间区域时可直接滚动滚轮缩放：以指针所在时间点为锚点，滚轮向上放大、向下缩小，无需先点击滑块或按住 Ctrl。点击任一预设会回到对应时间的日历对齐视图。
+- **拖动平移**：在路线图时间区域按住并左右拖动即可按当前缩放比例连续平移时间窗，页脚提示「左右拖动时间轴可平移 · 在时间区域滚动滚轮缩放」。拖动期间时间列保持冻结，仅对时间侧表头与单元格做 CSS transform 平移；松手时才一次性提交新时间窗并重算刻度，因此表头不会在拖动中抖动。鼠标、触屏指针捕获均可用，拖动后继续使用左右翻页或「回到当前」。
+- 活动标记只来自任务已有时间戳（创建、更新、历史记录）。没有时间戳的月份/分钟不会生成虚假活动。虚线表示当前时间，只在当前时间落入显示窗口时出现。
+- **任务开始与完成时间**：从任务创建、状态历史与更新时间推导。进入 `active` / `blocked` / `paused` / `done`（或进度大于 0）的最早时间为开始时间；当前状态为 `done` 时，最后一次进入 `done` 的时间为完成时间；尚未开始的 `pending` 任务没有开始时间，未完成任务没有完成时间。路线图每个已开始任务行都会显示「开始 … → 完成/进行中」，对应单元格底部绘制起止区间条（未完成时右端为虚线），详情抽屉也显示开始时间与完成时间。
 
-Built against DSH `0.3.0-rc.4` (`engines.dsh: ^0.3.0-rc.4`). Source is under `src/client` (and `host/` for the notification helpers); `client.js` is the built browser bundle.
+## 数据与边界
+
+- 直接读取内置 `@deepseek-ai/dsh-timeline` 的 `timeline` 会话投影；不导入、不包装、不禁用该插件。内置时间线升级后，本插件继续使用同一投影。
+- 展示部分是只读的；只有用户主动触发的讨论、暂停/继续、优先级操作与新增任务请求才会调用时间线的 RPC 或会话提示。
+- 暂停、继续、优先级、讨论与新增任务的实际生效由原时间线与代理处理；本插件不直接创建任务或改写任务树，只写入任务树讨论记录并请求代理调用时间线工具，不改变权重或进度。
+- 忽略状态为 `retired` 的任务。没有任务树（或所选项目无任务）时显示空状态。
+- 支持中文和英文界面，沿用宿主主题令牌（暗色/亮色）。
+- 多项目选择器会在任务树多于一个时出现；单项目会话保持头部简洁。
+
+## 兼容性
+
+面向 DSH `0.3.0-rc.4` 构建（`engines.dsh: ^0.3.0-rc.4`）。源码位于 `src/client`（通知助手在 `host/`），构建后的浏览器 bundle 为 `client.js`。
